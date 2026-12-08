@@ -4,6 +4,10 @@ Turn property listing photos into a captioned tour video, entirely in the browse
 
 **Live demo:** https://yuki638.github.io/listing-studio/
 
+![Listing Studio: tagged shots with live video preview](shots/2-shots-and-preview.png)
+
+Case study: [CASE-STUDY.md](CASE-STUDY.md)
+
 1. **Add photos.** Drop JPG, PNG or WebP files, or load the bundled sample listing.
 2. **Tag rooms with AI.** A CLIP model runs in the browser through [transformers.js](https://github.com/huggingface/transformers.js) and labels each room. You can change any label by hand.
 3. **Arrange the shots.** Drag to reorder (or use the arrow keys on a shot's handle), sort into tour order, pick a camera move and write a caption for each shot.
