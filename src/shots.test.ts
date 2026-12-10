@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBrief, briefToText, cameraAt, layersAt, moveItem, totalSeconds, tourOrder, type Shot } from './shots';
+import { buildBrief, briefToText, cameraAt, cameraRect, layersAt, moveItem, totalSeconds, tourOrder, type Shot } from './shots';
 
 const shot = (id: string, room: Shot['room']): Shot => ({ id, name: `${id}.jpg`, room, move: 'push-in', caption: id });
 const t = { shotSeconds: 4, fadeSeconds: 1 };
@@ -30,6 +30,21 @@ describe('timeline', () => {
     expect(mid.map((l) => l.index)).toEqual([0, 1]);
     expect(mid[1].alpha).toBeCloseTo(0.5);
     expect(layersAt(10, 3, t).at(-1)!.alpha).toBe(0); // end of video is black
+  });
+
+  it('crops a 16:9 window that stays inside the photo', () => {
+    for (const move of ['push-in', 'pull-out', 'pan-left', 'pan-right', 'rise'] as const) {
+      for (const p of [0, 0.5, 1]) {
+        const r = cameraRect(move, p, 3 / 2);
+        expect(r.x).toBeGreaterThanOrEqual(-1e-9);
+        expect(r.y).toBeGreaterThanOrEqual(-1e-9);
+        expect(r.x + r.w).toBeLessThanOrEqual(1 + 1e-9);
+        expect(r.y + r.h).toBeLessThanOrEqual(1 + 1e-9);
+        expect((r.w * 3) / 2 / r.h).toBeCloseTo(16 / 9); // window keeps the frame's shape
+      }
+    }
+    expect(cameraRect('pan-right', 0, 3 / 2).x).toBeLessThan(cameraRect('pan-right', 1, 3 / 2).x);
+    expect(cameraRect('rise', 0, 3 / 2).y).toBeGreaterThan(cameraRect('rise', 1, 3 / 2).y);
   });
 
   it('eases camera moves between their end points', () => {

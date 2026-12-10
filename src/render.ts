@@ -1,4 +1,4 @@
-import { cameraAt, layersAt, ROOMS, totalSeconds, type Shot, type Timing } from './shots';
+import { cameraRect, layersAt, ROOMS, totalSeconds, type Shot, type Timing } from './shots';
 
 export const W = 1280;
 export const H = 720;
@@ -10,55 +10,70 @@ export interface Scene {
   timing: Timing;
 }
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const SERIF = '"Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif';
+const MONO = '"Martian Mono Variable", "Martian Mono", ui-monospace, monospace';
+
+/** Canvas text only uses web fonts that have already loaded. */
+export const fontsReady = () =>
+  Promise.all([`italic 500 44px ${SERIF}`, `600 46px ${SERIF}`, `500 15px ${MONO}`].map((f) => document.fonts.load(f))).catch(() => []);
+
+const vignettes = new WeakMap<CanvasRenderingContext2D, CanvasGradient>();
 
 export function drawFrame(ctx: CanvasRenderingContext2D, scene: Scene, time: number) {
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#0E0F13';
+  ctx.fillStyle = '#0c0a09';
   ctx.fillRect(0, 0, W, H);
   for (const layer of layersAt(time, scene.shots.length, scene.timing)) {
     const shot = scene.shots[layer.index];
     const img = scene.images.get(shot.id);
     if (!img || layer.alpha <= 0) continue;
     ctx.globalAlpha = layer.alpha;
-    const cam = cameraAt(shot.move, layer.progress);
-    const scale = Math.max(W / img.width, H / img.height) * cam.zoom;
-    const dw = img.width * scale;
-    const dh = img.height * scale;
-    ctx.drawImage(img, -((dw - W) * (cam.x + 1)) / 2, -((dh - H) * (cam.y + 1)) / 2, dw, dh);
-    drawCaption(ctx, shot, layer.progress, layer.index === 0 ? scene.title : '');
+    const r = cameraRect(shot.move, layer.progress, img.width / img.height, W / H);
+    ctx.drawImage(img, r.x * img.width, r.y * img.height, r.w * img.width, r.h * img.height, 0, 0, W, H);
+    drawCaption(ctx, shot, layer.index, layer.progress, layer.index === 0 ? scene.title : '');
   }
   ctx.globalAlpha = 1;
+  let vignette = vignettes.get(ctx);
+  if (!vignette) {
+    vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
+    vignette.addColorStop(0, 'rgba(12,10,9,0)');
+    vignette.addColorStop(1, 'rgba(12,10,9,0.55)');
+    vignettes.set(ctx, vignette);
+  }
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
 }
 
-function drawCaption(ctx: CanvasRenderingContext2D, shot: Shot, p: number, title: string) {
-  const a = ctx.globalAlpha * Math.min(1, Math.max(0, (p - 0.08) / 0.12)); // caption lands just after the cut
+function drawCaption(ctx: CanvasRenderingContext2D, shot: Shot, index: number, p: number, title: string) {
+  const a = ctx.globalAlpha * Math.min(1, Math.max(0, (p - 0.08) / 0.14)); // caption lands just after the cut
   if (a <= 0) return;
   ctx.save();
   ctx.globalAlpha = a;
-  const g = ctx.createLinearGradient(0, H - 260, 0, H);
-  g.addColorStop(0, 'rgba(14,15,19,0)');
-  g.addColorStop(1, 'rgba(14,15,19,0.82)');
+  const g = ctx.createLinearGradient(0, H - 280, 0, H);
+  g.addColorStop(0, 'rgba(12,10,9,0)');
+  g.addColorStop(1, 'rgba(12,10,9,0.78)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, H - 260, W, 260);
+  ctx.fillRect(0, H - 280, W, 280);
 
-  const x = 72;
-  const rise = (1 - a) * 14;
-  ctx.fillStyle = '#E2304A';
-  ctx.fillRect(x, H - 132 + rise, 6, 64);
+  const x = 76;
+  const rise = (1 - a) * 12;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#FFB3BE';
-  ctx.font = `600 20px ${FONT}`;
-  ctx.fillText(ROOMS[shot.room].label.toUpperCase(), x + 24, H - 110 + rise);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `600 40px ${FONT}`;
-  ctx.fillText(fit(ctx, shot.caption || ROOMS[shot.room].caption, W - x * 2 - 24), x + 24, H - 70 + rise);
+  ctx.fillStyle = '#e8a25a';
+  ctx.font = `500 15px ${MONO}`;
+  ctx.letterSpacing = '3px';
+  ctx.fillText(`${String(index + 1).padStart(2, '0')}  ${ROOMS[shot.room].label.toUpperCase()}`, x, H - 118 + rise);
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = '#e2304a';
+  ctx.fillRect(x, H - 102 + rise, 44, 2);
+  ctx.fillStyle = '#f4efe6';
+  ctx.font = `italic 500 44px ${SERIF}`;
+  ctx.fillText(fit(ctx, shot.caption || ROOMS[shot.room].caption, W - x * 2), x, H - 52 + rise);
 
   if (title) {
-    ctx.font = `700 46px ${FONT}`;
-    ctx.shadowColor = 'rgba(0,0,0,0.55)';
-    ctx.shadowBlur = 18;
-    ctx.fillText(fit(ctx, title, W - x * 2), x, 104 - rise);
+    ctx.font = `600 46px ${SERIF}`;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 20;
+    ctx.fillText(fit(ctx, title, W - x * 2), x, 108 - rise);
   }
   ctx.restore();
 }

@@ -97,6 +97,20 @@ export function cameraAt(move: Move, p: number): { zoom: number; x: number; y: n
   }
 }
 
+export interface Rect { x: number; y: number; w: number; h: number }
+
+/**
+ * The part of the photo the camera sees at progress p, in 0..1 image units.
+ * Shared by the renderer (as the source crop) and the drawn camera path on the print.
+ */
+export function cameraRect(move: Move, p: number, imageAspect: number, frameAspect = 16 / 9): Rect {
+  const cam = cameraAt(move, p);
+  // Cover fit: the frame spans the whole image on the tighter axis.
+  const w = Math.min(1, frameAspect / imageAspect) / cam.zoom;
+  const h = Math.min(1, imageAspect / frameAspect) / cam.zoom;
+  return { x: ((1 - w) * (cam.x + 1)) / 2, y: ((1 - h) * (cam.y + 1)) / 2, w, h };
+}
+
 // ---- AI video shot brief ---------------------------------------------------
 
 export interface Brief {
