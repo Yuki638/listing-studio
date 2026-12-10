@@ -415,7 +415,7 @@ body.is-printing .strip::after { /* the print head running along the strip */
   .bench { padding-top: 0; gap: 18px; }
   .screen-col {
     position: sticky; top: 0; z-index: 6; margin: 0 calc(var(--pad) * -1); padding: 10px var(--pad) 10px;
-    background: linear-gradient(180deg, var(--bench) 85%, rgba(12, 10, 9, 0));
+    background: var(--bench); box-shadow: 0 14px 16px -6px rgba(12, 10, 9, 0.95);
   }
   .screen { border-radius: 4px; }
   .easel { width: 18px; height: 18px; }

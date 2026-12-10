@@ -175,8 +175,16 @@ function renderStrip(focusId?: string) {
         ${sel ? RING : ''}
       </button></li>`;
   }).join('');
-  if (focusId) list.querySelector<HTMLElement>(`[data-id="${focusId}"] .frame`)?.focus();
-  list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+  if (focusId) list.querySelector<HTMLElement>(`[data-id="${focusId}"] .frame`)?.focus({ preventScroll: true });
+  // Bring the selected frame into view along the strip only; the page itself never jumps.
+  const sel = list.querySelector('.is-selected');
+  const strip = list.parentElement!;
+  if (sel) {
+    const r = sel.getBoundingClientRect();
+    const c = strip.getBoundingClientRect();
+    if (r.left < c.left) strip.scrollLeft += r.left - c.left - 16;
+    else if (r.right > c.right) strip.scrollLeft += r.right - c.right + 16;
+  }
 }
 
 const indexOf = (el: Element) => shots.findIndex((s) => s.id === el.closest<HTMLElement>('[data-id]')?.dataset.id);
